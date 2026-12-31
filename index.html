@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenAgent Hub</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0f172a;color:#f8fafc;font-family:Arial,sans-serif;margin:0;padding:24px}
+main{max-width:900px;margin:auto}
+h1{color:#38bdf8}
+section{background:#1e293b;padding:20px;border-radius:16px;margin:16px 0}
+input,select,button{padding:12px;border-radius:8px;border:0;margin:5px 0;font-size:15px}
+input,select{width:100%;background:#334155;color:white}
+button{background:#0284c7;color:white;cursor:pointer}
+.item{background:#334155;padding:12px;margin-top:10px;border-radius:8px}
+small{color:#94a3b8}
+</style>
+</head>
+<body>
+<main>
+<h1>OpenAgent Hub</h1>
+<p>Open-source AI Agent Task Manager</p>
+<small>Version 0.1.0 — Local prototype</small>
+
+<section>
+<h2>Agents</h2>
+<input id="agentName" placeholder="Agent name">
+<select id="provider">
+<option>OpenAI</option>
+<option>Claude</option>
+<option>Gemini</option>
+<option>Custom</option>
+</select>
+<button onclick="addAgent()">Add Agent</button>
+<div id="agents"></div>
+</section>
+
+<section>
+<h2>Task Manager</h2>
+<input id="taskName" placeholder="Enter a task">
+<select id="assignedAgent"></select>
+<button onclick="addTask()">Create Task</button>
+<div id="tasks"></div>
+</section>
+
+<p>MIT License | OpenAgent Hub</p>
+</main>
+
+<script>
+const el = id => document.getElementById(id);
+let agents = JSON.parse(localStorage.getItem("oah-agents") || "[]");
+let tasks = JSON.parse(localStorage.getItem("oah-tasks") || "[]");
+
+function save(){
+ localStorage.setItem("oah-agents",JSON.stringify(agents));
+ localStorage.setItem("oah-tasks",JSON.stringify(tasks));
+ render();
+}
+
+function addAgent(){
+ const name=el("agentName").value.trim();
+ if(!name)return;
+ agents.push({name,provider:el("provider").value});
+ el("agentName").value="";
+ save();
+}
+
+function addTask(){
+ const name=el("taskName").value.trim();
+ if(!name || !agents.length){
+ alert("Enter a task and add an agent first.");
+ return;
+ }
+ tasks.push({name,agent:el("assignedAgent").value,done:false});
+ el("taskName").value="";
+ save();
+}
+
+function render(){
+ el("agents").replaceChildren();
+ el("tasks").replaceChildren();
+ el("assignedAgent").replaceChildren();
+
+ agents.forEach(a=>{
+ const div=document.createElement("div");
+ div.className="item";
+ div.textContent=a.name+" — "+a.provider;
+ el("agents").append(div);
+ el("assignedAgent").add(new Option(a.name,a.name));
+ });
+
+ tasks.forEach((t,i)=>{
+ const div=document.createElement("div");
+ div.className="item";
+ const p=document.createElement("p");
+ p.textContent=t.name+" — "+t.agent+" — "+(t.done?"Completed":"Pending");
+ const btn=document.createElement("button");
+ btn.textContent=t.done?"Reopen":"Complete";
+ btn.onclick=()=>{tasks[i].done=!tasks[i].done;save()};
+ const del=document.createElement("button");
+ del.textContent="Delete";
+ del.onclick=()=>{tasks.splice(i,1);save()};
+ div.append(p,btn,del);
+ el("tasks").append(div);
+ });
+}
+render();
+</script>
+</body>
+</html>
